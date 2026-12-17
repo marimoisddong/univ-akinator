@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORACLE · 대학교 아키네이터</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            obsidian: '#070709',
+            surface: '#0e0e12',
+            champagne: '#e2b96f',
+            champagneDim: '#a88443',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: #070709;
+      color: #f4f4f6;
+      overflow-x: hidden;
+    }
+
+    /* Ambient obsidian mesh backdrop */
+    .ambient-mesh {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(60% 45% at 50% 0%, rgba(226, 185, 111, 0.085), transparent 70%),
+        radial-gradient(45% 40% at 85% 80%, rgba(226, 185, 111, 0.04), transparent 70%),
+        radial-gradient(50% 50% at 15% 85%, rgba(255, 255, 255, 0.025), transparent 70%),
+        linear-gradient(180deg, #070709 0%, #09090d 55%, #060608 100%);
+    }
+
+    #dust-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Sharp luxury card surface */
+    .obsidian-card {
+      background: linear-gradient(180deg, rgba(18, 18, 24, 0.82) 0%, rgba(11, 11, 15, 0.90) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow:
+        0 30px 80px -20px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .hairline {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Primary champagne button */
+    .btn-primary {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f3d69c 0%, #e2b96f 55%, #c99d4e 100%);
+      color: #09090b;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      box-shadow: 0 12px 32px -10px rgba(226, 185, 111, 0.45);
+      transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.45) 50%, transparent 75%);
+      transform: translateX(-120%);
+      transition: transform 0.55s ease;
+    }
+    .btn-primary:hover::after {
+      transform: translateX(120%);
+    }
+    .btn-primary:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+      box-shadow: 0 16px 40px -10px rgba(226, 185, 111, 0.62);
+    }
+    .btn-primary:active {
+      transform: translateY(0) scale(0.985);
+    }
+
+    /* Answer rows */
+    .ans-row {
+      position: relative;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.075);
+      transition: transform 0.14s ease, border-color 0.18s ease, background-color 0.18s ease;
+      cursor: pointer;
+    }
+    .ans-row:hover {
+      background: rgba(226, 185, 111, 0.065);
+      border-color: rgba(226, 185, 111, 0.42);
+      transform: translateX(2px);
+    }
+    .ans-row:active {
+      transform: scale(0.99);
+    }
+
+    /* Oracle core rings */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes corePulse {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+    .ring-cw {
+      transform-origin: 60px 60px;
+      animation: spinSlow 24s linear infinite;
+    }
+    .ring-ccw {
+      transform-origin: 60px 60px;
+      animation: spinReverse 16s linear infinite;
+    }
+    .core-pulse {
+      transform-origin: 60px 60px;
+      animation: corePulse 3s ease-in-out infinite;
+    }
+    .core-fast .ring-cw { animation-duration: 7s; }
+    .core-fast .ring-ccw { animation-duration: 5s; }
+    .core-fast .core-pulse { animation-duration: 1.4s; }
+
+    /* Screen & question transitions */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .enter-fade {
+      animation: fadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(226, 185, 111, 0.3); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(226, 185, 111, 0.55); }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-champagne/25 selection:text-champagne flex flex-col min-h-screen">
+
+  <!-- Non-blocking ambient layers -->
+  <div class="ambient-mesh"></div>
+  <canvas id="dust-canvas"></canvas>
+
+  <!-- Minimal top bar -->
+  <header class="relative z-20 w-full max-w-2xl mx-auto px-5 pt-6 pb-2 flex items-center justify-between">
+    <button id="btn-home" type="button" class="flex items-center gap-2.5 group focus:outline-none pointer-events-auto">
+      <span class="w-2 h-2 rounded-full bg-champagne shadow-[0_0_12px_rgba(226,185,111,0.9)] group-hover:scale-125 transition-transform"></span>
+      <span class="text-xs font-semibold tracking-[0.26em] text-zinc-200 uppercase">ORACLE</span>
+      <span class="text-[10px] font-mono text-zinc-500 border-l border-white/10 pl-2.5">UNIV</span>
+    </button>
+
+    <button id="btn-open-list" type="button" class="pointer-events-auto px-3.5 py-1.5 rounded-full hairline bg-white/[0.03] hover:bg-white/[0.07] hover:border-champagne/40 text-xs font-medium text-zinc-300 hover:text-champagne transition-all flex items-center gap-2">
+      <span>대학 목록</span>
+      <span id="header-count" class="font-mono text-[11px] text-champagne">0</span>
+    </button>
+  </header>
+
+  <!-- Main container -->
+  <main class="relative z-20 flex-1 w-full max-w-xl mx-auto px-4 sm:px-5 py-6 flex flex-col justify-center">
+
+    <!-- 1. START SCREEN -->
+    <section id="screen-start" class="obsidian-card rounded-3xl p-8 sm:p-12 text-center enter-fade">
+      <div class="w-28 h-28 mx-auto mb-7" id="oracle-start"></div>
+
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white mb-2.5">
+        당신이 졸업한 학교는?
+      </h1>
+      <p class="text-xs font-mono tracking-[0.18em] text-zinc-500 uppercase mb-9">
+        <span id="start-count">130</span> UNIVERSITIES · <span id="start-q-count">0</span> SIGNALS
+      </p>
+
+      <button id="btn-start" type="button" class="btn-primary pointer-events-auto w-full sm:w-auto px-14 py-4 rounded-2xl text-base">
+        시작하기
+      </button>
+    </section>
+
+    <!-- 2. PLAY SCREEN -->
+    <section id="screen-play" class="hidden obsidian-card rounded-3xl p-6 sm:p-8 enter-fade">
+      <!-- Top telemetry -->
+      <div class="flex items-center justify-between text-[11px] font-mono mb-2.5">
+        <div class="flex items-center gap-2.5">
+          <span id="q-index" class="text-champagne font-semibold tracking-wider">Q01</span>
+          <span class="text-zinc-600">/</span>
+          <span class="text-zinc-400">후보 <strong id="cand-count" class="text-zinc-200 font-medium">-</strong></span>
+        </div>
+        <div class="text-zinc-400">
+          확신도 <strong id="conf-pct" class="text-champagne font-semibold tabular-nums">0%</strong>
+        </div>
+      </div>
+
+      <!-- Razor progress bar -->
+      <div class="w-full h-[2px] bg-white/[0.08] overflow-hidden mb-7">
+        <div id="conf-bar" class="h-full bg-gradient-to-r from-zinc-500 via-champagneDim to-champagne transition-all duration-500 ease-out" style="width: 3%"></div>
+      </div>
+
+      <!-- Oracle core -->
+      <div class="flex justify-center mb-5">
+        <div id="oracle-play" class="w-20 h-20"></div>
+      </div>
+
+      <!-- Question text -->
+      <div id="q-box" class="min-h-[84px] flex items-center justify-center text-center px-2 mb-7">
+        <h2 id="q-text" class="text-xl sm:text-2xl font-semibold text-white tracking-tight leading-snug break-keep">
+          -
+        </h2>
+      </div>
+
+      <!-- 5 crisp answer buttons -->
+      <div class="flex flex-col gap-2 mb-6">
+        <button type="button" data-ans="yes" class="ans-row pointer-events-auto w-full px-4 py-3.5 rounded-xl flex items-center justify-between text-left">
+          <span class="text-sm sm:text-[15px] font-semibold text-white">예</span>
+          <span class="font-mono text-[11px] text-zinc-500 px-2 py-0.5 rounded bg-white/[0.04] border border-white/[0.06]">1</span>
+        </button>
+        <button type="button" data-ans="probably" class="ans-row pointer-events-auto w-full px-4 py-3 rounded-xl flex items-center justify-between text-left">
+          <span class="text-sm sm:text-[15px] font-medium text-zinc-200">아마도</span>
+          <span class="font-mono text-[11px] text-zinc-500 px-2 py-0.5 rounded bg-white/[0.04] border border-white/[0.06]">2</span>
+        </button>
+        <button type="button" data-ans="unknown" class="ans-row pointer-events-auto w-full px-4 py-3 rounded-xl flex items-center justify-between text-left">
+          <span class="text-sm sm:text-[15px] font-medium text-zinc-400">모름</span>
+          <span class="font-mono text-[11px] text-zinc-500 px-2 py-0.5 rounded bg-white/[0.04] border border-white/[0.06]">3</span>
+        </button>
+        <button type="button" data-ans="probably_not" class="ans-row pointer-events-auto w-full px-4 py-3 rounded-xl flex items-center justify-between text-left">
+          <span class="text-sm sm:text-[15px] font-medium text-zinc-200">아닌 듯</span>
+          <span class="font-mono text-[11px] text-zinc-500 px-2 py-0.5 rounded bg-white/[0.04] border border-white/[0.06]">4</span>
+        </button>
+        <button type="button" data-ans="no" class="ans-row pointer-events-auto w-full px-4 py-3.5 rounded-xl flex items-center justify-between text-left">
+          <span class="text-sm sm:text-[15px] font-semibold text-white">아니요</span>
+          <span class="font-mono text-[11px] text-zinc-500 px-2 py-0.5 rounded bg-white/[0.04] border border-white/[0.06]">5</span>
+        </button>
+      </div>
+
+      <!-- Compact footer controls -->
+      <div class="flex items-center justify-between pt-4 border-t border-white/[0.07]">
+        <button id="btn-undo" type="button" class="pointer-events-auto px-3 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-white hover:bg-white/[0.05] transition-colors disabled:opacity-25 disabled:pointer-events-none flex items-center gap-1.5">
+          <span>←</span>
+          <span>이전</span>
+        </button>
+        <button id="btn-restart-play" type="button" class="pointer-events-auto px-3 py-1.5 rounded-lg text-xs text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05] transition-colors">
+          처음으로
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. GUESS SCREEN -->
+    <section id="screen-guess" class="hidden obsidian-card rounded-3xl p-8 sm:p-11 text-center enter-fade">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-champagne/10 border border-champagne/30 text-champagne text-[11px] font-mono mb-6">
+        <span class="w-1.5 h-1.5 rounded-full bg-champagne"></span>
+        <span id="guess-match">MATCH 92%</span>
+      </div>
+
+      <div class="w-24 h-24 mx-auto mb-5" id="oracle-guess"></div>
+
+      <h2 id="guess-name" class="text-3xl sm:text-5xl font-bold tracking-tight text-white mb-4 break-keep">
+        경북대학교
+      </h2>
+
+      <div id="guess-tags" class="flex flex-wrap items-center justify-center gap-1.5 mb-9"></div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button id="btn-correct" type="button" class="btn-primary pointer-events-auto py-3.5 px-4 rounded-xl text-sm sm:text-base">
+          맞음
+        </button>
+        <button id="btn-wrong" type="button" class="pointer-events-auto py-3.5 px-4 rounded-xl text-sm sm:text-base font-semibold text-zinc-200 hairline bg-white/[0.04] hover:bg-white/[0.09] hover:border-white/25 transition-all">
+          아님 (계속)
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. WIN SCREEN -->
+    <section id="screen-win" class="hidden obsidian-card rounded-3xl p-8 sm:p-12 text-center enter-fade">
+      <div class="w-24 h-24 mx-auto mb-6" id="oracle-win"></div>
+
+      <div class="text-[11px] font-mono tracking-[0.22em] text-champagne uppercase mb-2">IDENTIFIED</div>
+      <h2 id="win-name" class="text-3xl sm:text-4xl font-bold text-white tracking-tight mb-2">경북대학교</h2>
+      <p id="win-meta" class="text-xs font-mono text-zinc-500 mb-9">8 QUESTIONS</p>
+
+      <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+        <button id="btn-play-again" type="button" class="btn-primary pointer-events-auto px-9 py-3.5 rounded-xl text-sm sm:text-base">
+          다시 하기
+        </button>
+        <button id="btn-win-home" type="button" class="pointer-events-auto px-6 py-3.5 rounded-xl text-sm font-medium text-zinc-300 hairline bg-white/[0.03] hover:bg-white/[0.08] transition-colors">
+          처음으로
+        </button>
+      </div>
+    </section>
+
+    <!-- 5. WRONG / EXHAUSTED SCREEN -->
+    <section id="screen-wrong" class="hidden obsidian-card rounded-3xl p-8 sm:p-10 text-center enter-fade">
+      <div class="w-20 h-20 mx-auto mb-5" id="oracle-wrong"></div>
+
+      <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight mb-2">후보 제외 완료</h2>
+      <p id="wrong-meta" class="text-xs font-mono text-zinc-500 mb-6">-</p>
+
+      <button id="btn-continue" type="button" class="btn-primary pointer-events-auto w-full py-3.5 rounded-xl text-sm sm:text-base mb-5">
+        계속 추리하기
+      </button>
+
+      <div class="hairline rounded-2xl p-3 bg-white/[0.02] mb-5">
+        <div class="flex gap-2">
+          <input id="custom-input" type="text" list="uni-datalist" placeholder="정답 학교 입력" class="pointer-events-auto flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none" />
+          <datalist id="uni-datalist"></datalist>
+          <button id="btn-save-custom" type="button" class="pointer-events-auto px-4 py-2 rounded-lg text-xs font-semibold bg-white/[0.08] hover:bg-champagne hover:text-obsidian text-zinc-200 transition-colors">
+            저장
+          </button>
+        </div>
+        <p id="custom-msg" class="hidden text-left text-[11px] text-champagne px-3 pt-2"></p>
+      </div>
+
+      <button id="btn-wrong-restart" type="button" class="pointer-events-auto text-xs text-zinc-500 hover:text-zinc-200 transition-colors py-1">
+        처음으로
+      </button>
+    </section>
+
+  </main>
+
+  <!-- Searchable University Directory Modal -->
+  <div id="modal-list" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="obsidian-card rounded-3xl w-full max-w-2xl max-h-[82vh] flex flex-col overflow-hidden enter-fade">
+      <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-sm font-bold text-white">대학 목록</span>
+          <span id="modal-count" class="text-[11px] font-mono text-champagne">0</span>
+        </div>
+        <button id="btn-close-list" type="button" class="pointer-events-auto w-8 h-8 rounded-full hairline bg-white/[0.03] hover:bg-white/[0.1] text-zinc-400 hover:text-white flex items-center justify-center transition-colors">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-4 border-b border-white/[0.08] flex flex-col sm:flex-row gap-2">
+        <input id="modal-search" type="text" placeholder="학교명 검색" class="pointer-events-auto flex-1 bg-white/[0.03] hairline rounded-xl px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-champagne/50" />
+        <select id="modal-region" class="pointer-events-auto bg-obsidian hairline rounded-xl px-3 py-2 text-sm text-zinc-200 focus:outline-none focus:border-champagne/50">
+          <option value="all">전체 권역</option>
+          <option value="서울">서울</option>
+          <option value="경기인천">경기/인천</option>
+          <option value="강원">강원</option>
+          <option value="충청">충청/대전/세종</option>
+          <option value="대구경북">대구/경북</option>
+          <option value="부산울산경남">부산/울산/경남</option>
+          <option value="전라">전라/광주</option>
+          <option value="제주">제주</option>
+          <option value="college">전문대만</option>
+          <option value="univ">4년제만</option>
+        </select>
+      </div>
+
+      <div id="modal-grid" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /*********************************************************************
+       * 1. Ultra-fine ambient dust canvas (strictly non-blocking)
+       *********************************************************************/
+      function initDustCanvas() {
+        const canvas = document.getElementById('dust-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        let w = 0, h = 0;
+        let dots = [];
+
+        function resize() {
+          w = canvas.width = window.innerWidth;
+          h = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        const count = Math.min(44, Math.floor((w * h) / 30000));
+        for (let i = 0; i < count; i++) {
+          dots.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 1.15 + 0.3,
+            vx: (Math.random() - 0.5) * 0.14,
+            vy: -Math.random() * 0.16 - 0.03,
+            a: Math.random() * 0.4 + 0.08,
+            gold: Math.random() > 0.55
+          });
+        }
+
+        function frame() {
+          ctx.clearRect(0, 0, w, h);
+          for (let i = 0; i < dots.length; i++) {
+            const d = dots[i];
+            d.x += d.vx;
+            d.y += d.vy;
+            if (d.y < -8) { d.y = h + 8; d.x = Math.random() * w; }
+            if (d.x < -8) d.x = w + 8;
+            if (d.x > w + 8) d.x = -8;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+            ctx.fillStyle = d.gold
+              ? 'rgba(226, 185, 111, ' + d.a + ')'
+              : 'rgba(255, 255, 255, ' + (d.a * 0.55) + ')';
+            ctx.fill();
+          }
+          requestAnimationFrame(frame);
+        }
+        frame();
+      }
+
+      /*********************************************************************
+       * 2. Minimal Geometric Oracle Core SVG
+       *********************************************************************/
+      function oracleCoreSVG(stateMode) {
+        const isFound = stateMode === 'found';
+        const isWrong = stateMode === 'wrong';
+        const isFast = stateMode === 'thinking';
+        const accent = isWrong ? '#fb7185' : '#e2b96f';
+        const coreFill = isFound ? '#f6dfb0' : accent;
+        const speedClass = isFast ? 'core-fast' : '';
+
+        return `
+          <svg viewBox="0 0 120 120" class="w-full h-full ${speedClass}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <radialGradient id="coreGlow-${stateMode}" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="${accent}" stop-opacity="${isFound ? '0.52' : '0.26'}"/>
+                <stop offset="60%" stop-color="${accent}" stop-opacity="0.06"/>
+                <stop offset="100%" stop-color="${accent}" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+
+            <circle cx="60" cy="60" r="56" fill="url(#coreGlow-${stateMode})" />
+
+            <!-- Outer thin radar ring -->
+            <g class="ring-cw">
+              <circle cx="60" cy="60" r="46" fill="none" stroke="${accent}" stroke-opacity="0.22" stroke-width="0.9" stroke-dasharray="6 8" />
+              <circle cx="60" cy="14" r="1.8" fill="${accent}" opacity="0.85" />
+            </g>
+
+            <!-- Inner geometric ring -->
+            <g class="ring-ccw">
+              <circle cx="60" cy="60" r="34" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="0.8" stroke-dasharray="36 24" />
+              <polygon points="60,29 63,34 60,39 57,34" fill="${accent}" opacity="0.7" />
+            </g>
+
+            <!-- Precision crosshair -->
+            <line x1="60" y1="38" x2="60" y2="82" stroke="${accent}" stroke-opacity="0.16" stroke-width="0.6" />
+            <line x1="38" y1="60" x2="82" y2="60" stroke="${accent}" stroke-opacity="0.16" stroke-width="0.6" />
+
+            <!-- Core orb -->
+            <g class="core-pulse">
+              <circle cx="60" cy="60" r="${isFound ? '13' : '10'}" fill="none" stroke="${accent}" stroke-opacity="0.65" stroke-width="1" />
+              <circle cx="60" cy="60" r="${isFound ? '6.5' : '4.5'}" fill="${coreFill}" />
+            </g>
+          </svg>
+        `;
+      }
+
+      /*********************************************************************
+       * 3. Hybrid Question Bank (Crisp, Short, Direct Early -> Subtle Late)
+       *********************************************************************/
+      const QUESTIONS = [
+        // Stage 1: 큰 지역·유형 분기
+        { id: 'inCapital', stage: 1, text: '수도권(서울·경기·인천)에 있나요?' },
+        { id: 'inSeoul', stage: 1, text: '서울 안에 있나요?' },
+        { id: 'isPublic', stage: 1, text: '국공립(또는 특수목적) 대학인가요?' },
+        { id: 'isWomen', stage: 1, text: '여자대학교인가요?' },
+        { id: 'inYeongnam', stage: 1, text: '영남권(대구·경북·부산·울산·경남)인가요?' },
+        { id: 'inDaeguGb', stage: 1, text: '대구·경북 지역인가요?' },
+        { id: 'inHonam', stage: 1, text: '호남권(광주·전남·전북)인가요?' },
+        { id: 'inChungcheong', stage: 1, text: '충청·대전·세종권인가요?' },
+        { id: 'inGangwonJeju', stage: 1, text: '강원·제주권인가요?' },
+        { id: 'inMetroCity', stage: 1, text: '광역시(부산·대구·인천·광주·대전·울산)에 있나요?' },
+        { id: 'inGyeonggi', stage: 1, text: '경기도에 있나요?' },
+        { id: 'inIncheon', stage: 1, text: '인천에 있나요?' },
+        { id: 'inBusan', stage: 1, text: '부산에 있나요?' },
+        { id: 'inDaegu', stage: 1, text: '대구광역시 안에 있나요?' },
+        { id: 'inGyeongbuk', stage: 1, text: '경상북도(대구 제외)에 있나요?' },
+        { id: 'inUlsanGyeongnam', stage: 1, text: '울산·경상남도에 있나요?' },
+        { id: 'inDaejeon', stage: 1, text: '대전에 있나요?' },
+        { id: 'inChungbuk', stage: 1, text: '충청북도에 있나요?' },
+        { id: 'inChungnamSejong', stage: 1, text: '충청남도·세종에 있나요?' },
+        { id: 'inGwangju', stage: 1, text: '광주광역시에 있나요?' },
+        { id: 'inJeonbuk', stage: 1, text: '전북에 있나요?' },
+        { id: 'inJeonnam', stage: 1, text: '전라남도(광주 제외)에 있나요?' },
+        { id: 'inGangwon', stage: 1, text: '강원도에 있나요?' },
+        { id: 'gangnam', stage: 1, text: '서울 한강 남쪽(강남권)에 있나요?' },
+        { id: 'isFlagship', stage: 1, text: '지역 거점국립대인가요?' },
+        { id: 'isSciInst', stage: 1, text: '과학기술원(KAIST 등)인가요?' },
+        { id: 'isEduUniv', stage: 1, text: '교육대학교·교원대인가요?' },
+        { id: 'isMilitary', stage: 1, text: '사관학교·경찰대인가요?' },
+        { id: 'isCollege', stage: 1, text: '전문대학(2·3년제)인가요?' },
+
+        // Stage 2: 학문·재단·규모
+        { id: 'hasMedSchool', stage: 2, text: '의과대학(의대)이 있나요?' },
+        { id: 'hasMed', stage: 2, text: '의·치·한·약·수·간호 등 의약계열이 강한가요?' },
+        { id: 'engStrong', stage: 2, text: '공대·IT 계열 색채가 강한가요?' },
+        { id: 'artStrong', stage: 2, text: '예술·디자인·체육 특색이 있나요?' },
+        { id: 'healthFocus', stage: 2, text: '보건·간호·한의 등 보건 특성화 대학인가요?' },
+        { id: 'sportsFocus', stage: 2, text: '체육·무도 특성화 대학인가요?' },
+        { id: 'marineAero', stage: 2, text: '해양·항공 분야 특성화가 있나요?' },
+        { id: 'hugeCampus', stage: 2, text: '캠퍼스가 매우 넓은 편인가요?' },
+        { id: 'twinCampus', stage: 2, text: '이원화·분교 캠퍼스가 있나요?' },
+        { id: 'isSecond', stage: 2, text: '본교가 아닌 제2캠퍼스·분교인가요?' },
+        { id: 'religion', stage: 2, text: '종교 재단·채플 문화가 있나요?' },
+        { id: 'protestant', stage: 2, text: '개신교(기독교) 계열인가요?' },
+        { id: 'catholic', stage: 2, text: '가톨릭 계열인가요?' },
+        { id: 'buddhist', stage: 2, text: '불교 계열인가요?' },
+        { id: 'theology', stage: 2, text: '신학대·승가대 등 성직자 양성 대학인가요?' },
+        { id: 'small', stage: 2, text: '재학생 수가 적은 소규모 대학인가요?' },
+        { id: 'dormAll', stage: 2, text: '거의 모든 학생이 기숙사(생활관)에 사나요?' },
+        { id: 'freeTuition', stage: 2, text: '학비를 거의 내지 않나요(전액 지원)?' },
+        { id: 'famous', stage: 2, text: '전국적으로 인지도가 높은 편인가요?' },
+        { id: 'oldTradition', stage: 2, text: '역사가 70년 이상 긴 편인가요?' },
+
+        // Stage 3: 캠퍼스 분위기·이름 힌트
+        { id: 'hill', stage: 3, text: '교내에 오르막·언덕이 많나요?' },
+        { id: 'flat', stage: 3, text: '캠퍼스가 평지형인가요?' },
+        { id: 'subwayNear', stage: 3, text: '지하철역이 바로 가까운가요?' },
+        { id: 'lake', stage: 3, text: '교내에 유명한 연못·호수가 있나요?' },
+        { id: 'foodAlley', stage: 3, text: '정문·북문 앞 대학가 상권이 크게 발달했나요?' },
+        { id: 'water', stage: 3, text: '바다나 큰 강이 가까운가요?' },
+        { id: 'nature', stage: 3, text: '산자락·숲에 둘러싸인 분위기인가요?' },
+        { id: 'rivalry', stage: 3, text: '유명한 라이벌전·응원전이 있나요?' },
+        { id: 'global', stage: 3, text: '외국어·유학생 비중이 높은 편인가요?' },
+        { id: 'nameHanguk', stage: 3, text: '학교 이름이 "한국"으로 시작하나요?' },
+        { id: 'nameCity', stage: 3, text: '학교 이름에 지역·도시 이름이 들어가나요?' },
+        { id: 'nameTech', stage: 3, text: '학교 이름에 "과학"·"공과"·"공학"·"기술"이 들어가나요?' },
+        { id: 'nameLatin', stage: 3, text: '학교 이름이 영문 약칭인가요?' },
+        { id: 'nameFront', stage: 3, text: '학교 이름이 ㄱ~ㅅ으로 시작하나요? (가나다순 앞쪽)' },
+        { id: 'nameShort', stage: 3, text: '"대학교"를 뺀 이름이 두 글자인가요? (예: 경민대, 국제대)' }
+      ];
+
+      /*********************************************************************
+       * 4. University Database (전국 4년제 대학)
+       *********************************************************************/
+      const SUB_GROUP = {
+        '서울': '서울', '경기': '경기인천', '인천': '경기인천', '강원': '강원', '제주': '제주',
+        '대전': '충청', '세종': '충청', '충북': '충청', '충남': '충청',
+        '대구': '대구경북', '경북': '대구경북',
+        '부산': '부산울산경남', '울산': '부산울산경남', '경남': '부산울산경남',
+        '광주': '전라', '전북': '전라', '전남': '전라'
+      };
+      const CITY_WORDS = ['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주',
+        '수원','안양','평택','용인','청주','충주','공주','천안','전주','군산','목포','순천','진주','창원','안동','김천','춘천','강릉','원주',
+        '강남','강서','영남','호남','경인','경주','포항'];
+
+      function makeUni(name, sub, type, flags, tagLine) {
+        const t = {};
+        QUESTIONS.forEach(function (q) { t[q.id] = 0; });
+        const region = SUB_GROUP[sub] || sub;
+
+        // 지역
+        if (region === '서울') { t.inCapital = 2; t.inSeoul = 2; }
+        if (region === '경기인천') t.inCapital = 2;
+        if (region === '대구경북') { t.inYeongnam = 2; t.inDaeguGb = 2; }
+        if (region === '부산울산경남') t.inYeongnam = 2;
+        if (region === '전라') t.inHonam = 2;
+        if (region === '충청') t.inChungcheong = 2;
+        if (region === '강원' || region === '제주') t.inGangwonJeju = 2;
+        if (['부산','대구','인천','광주','대전','울산'].indexOf(sub) >= 0) t.inMetroCity = 2;
+        if (sub === '경기') t.inGyeonggi = 2;
+        if (sub === '인천') t.inIncheon = 2;
+        if (sub === '부산') t.inBusan = 2;
+        if (sub === '대구') t.inDaegu = 2;
+        if (sub === '경북') t.inGyeongbuk = 2;
+        if (sub === '울산' || sub === '경남') t.inUlsanGyeongnam = 2;
+        if (sub === '대전') t.inDaejeon = 2;
+        if (sub === '충북') t.inChungbuk = 2;
+        if (sub === '충남' || sub === '세종') t.inChungnamSejong = 2;
+        if (sub === '광주') t.inGwangju = 2;
+        if (sub === '전북') t.inJeonbuk = 2;
+        if (sub === '전남') t.inJeonnam = 2;
+        if (sub === '강원') t.inGangwon = 2;
+
+        if (type === '국공립' || type === '특수') t.isPublic = 2;
+
+        (flags || []).forEach(function (k) { t[k] = 2; });
+
+        // 파생 특성
+        if (t.hasMedSchool) t.hasMed = 2;
+        if (t.protestant || t.catholic || t.buddhist || t.theology) t.religion = 2;
+        if (t.isSecond) t.twinCampus = 2;
+        if (t.theology || t.isEduUniv || t.isSciInst || t.isMilitary) t.small = 2;
+        if (t.isSciInst || t.isMilitary) { t.dormAll = 2; t.freeTuition = 2; }
+
+        // 이름 기반 특성
+        if (name.indexOf('한국') === 0) t.nameHanguk = 2;
+        if (/^[A-Z]+$/.test(name)) t.nameLatin = 2;
+        if (/과학|공과|공학|기술/.test(name)) t.nameTech = 2;
+        if (/^[가-힣]/.test(name) && name.charCodeAt(0) < '아'.charCodeAt(0)) t.nameFront = 2;
+        if (name.replace(/(대학교|대학|학교).*$/, '').length === 2) t.nameShort = 2;
+        if (CITY_WORDS.some(function (c) { return name.indexOf(c) >= 0; })) t.nameCity = 2;
+
+        return {
+          name: name,
+          sub: sub,
+          region: region,
+          type: type,
+          traits: t,
+          tagLine: tagLine || (sub + ' · ' + type)
+        };
+      }
+
+      const U = makeUni;
+      const UNIVERSITIES = [
+        // === 서울 ===
+        U('서울대학교', '서울', '국공립', ['isFlagship','hasMedSchool','engStrong','hugeCampus','famous','oldTradition','nature','hill','gangnam'], '관악 · 거점국립 · 종합'),
+        U('연세대학교', '서울', '사립', ['hasMedSchool','famous','oldTradition','rivalry','foodAlley','subwayNear','twinCampus','protestant'], '신촌 · 사립'),
+        U('고려대학교', '서울', '사립', ['hasMedSchool','famous','oldTradition','rivalry','foodAlley','subwayNear','twinCampus','hill'], '안암 · 사립'),
+        U('서강대학교', '서울', '사립', ['famous','engStrong','catholic','subwayNear','flat'], '신촌 · 사립'),
+        U('성균관대학교', '서울', '사립', ['hasMedSchool','famous','oldTradition','hill','twinCampus','engStrong'], '명륜 · 사립'),
+        U('한양대학교', '서울', '사립', ['hasMedSchool','engStrong','famous','hill','subwayNear','twinCampus','oldTradition'], '왕십리 · 사립'),
+        U('중앙대학교', '서울', '사립', ['hasMedSchool','artStrong','famous','hill','water','twinCampus','gangnam'], '흑석 · 사립'),
+        U('경희대학교', '서울', '사립', ['hasMedSchool','famous','hill','global','foodAlley','twinCampus'], '회기 · 사립'),
+        U('한국외국어대학교', '서울', '사립', ['global','famous','flat','subwayNear','twinCampus','foodAlley'], '이문 · 사립'),
+        U('서울시립대학교', '서울', '국공립', ['flat','engStrong','famous','subwayNear','nature'], '전농 · 공립'),
+        U('이화여자대학교', '서울', '사립', ['isWomen','hasMedSchool','famous','oldTradition','hill','subwayNear','protestant'], '신촌 · 여대'),
+        U('숙명여자대학교', '서울', '사립', ['isWomen','famous','oldTradition','hill','foodAlley','subwayNear'], '청파 · 여대'),
+        U('건국대학교', '서울', '사립', ['hasMed','flat','lake','subwayNear','foodAlley','famous','twinCampus'], '화양 · 일감호'),
+        U('동국대학교', '서울', '사립', ['artStrong','hill','nature','subwayNear','buddhist','oldTradition','twinCampus'], '장충 · 사립'),
+        U('홍익대학교', '서울', '사립', ['artStrong','famous','foodAlley','subwayNear','hill','twinCampus'], '홍대 · 사립'),
+        U('국민대학교', '서울', '사립', ['engStrong','artStrong','nature','hill','famous'], '정릉 · 사립'),
+        U('숭실대학교', '서울', '사립', ['engStrong','protestant','oldTradition','hill','subwayNear','famous','gangnam'], '상도 · 사립'),
+        U('세종대학교', '서울', '사립', ['engStrong','artStrong','flat','subwayNear','global'], '군자 · 사립'),
+        U('광운대학교', '서울', '사립', ['engStrong','flat','subwayNear','foodAlley'], '월계 · 사립'),
+        U('명지대학교', '서울', '사립', ['hill','protestant','twinCampus'], '남가좌 · 인문'),
+        U('상명대학교', '서울', '사립', ['hill','nature','artStrong','twinCampus'], '부암 · 사립'),
+        U('가톨릭대학교 성의교정', '서울', '사립', ['hasMedSchool','catholic','twinCampus','small'], '반포 · 의대'),
+        U('서울과학기술대학교', '서울', '국공립', ['engStrong','artStrong','flat','lake','hugeCampus','famous'], '공릉 · 국립'),
+        U('덕성여자대학교', '서울', '사립', ['isWomen','nature','flat'], '쌍문 · 여대'),
+        U('동덕여자대학교', '서울', '사립', ['isWomen','artStrong','hasMed','hill','subwayNear'], '월곡 · 여대'),
+        U('성신여자대학교', '서울', '사립', ['isWomen','hill','subwayNear','foodAlley'], '돈암 · 여대'),
+        U('서울여자대학교', '서울', '사립', ['isWomen','flat','nature','protestant'], '공릉 · 여대'),
+        U('삼육대학교', '서울', '사립', ['nature','lake','protestant','flat','hasMed'], '태릉 · 사립'),
+        U('서경대학교', '서울', '사립', ['hill','artStrong'], '정릉 · 사립'),
+        U('한성대학교', '서울', '사립', ['hill','subwayNear','artStrong'], '삼선 · 사립'),
+        U('한국체육대학교', '서울', '국공립', ['artStrong','sportsFocus','flat','subwayNear','famous','gangnam'], '송파 · 국립 · 체육'),
+        U('한국예술종합학교', '서울', '특수', ['artStrong','famous','nature'], '석관 · 특수 · 예술'),
+        U('총신대학교', '서울', '사립', ['hill','theology','subwayNear','gangnam'], '사당 · 신학'),
+        U('추계예술대학교', '서울', '사립', ['artStrong','hill','small'], '아현 · 예술'),
+        U('성공회대학교', '서울', '사립', ['protestant','subwayNear','small','gangnam'], '항동 · 사립'),
+        U('감리교신학대학교', '서울', '사립', ['theology','subwayNear','oldTradition'], '냉천동 · 신학'),
+        U('장로회신학대학교', '서울', '사립', ['theology','hill','water','oldTradition'], '광장동 · 신학'),
+        U('서울기독대학교', '서울', '사립', ['theology'], '은평 · 신학'),
+        U('서울한영대학교', '서울', '사립', ['theology','gangnam'], '구로 · 신학'),
+        U('강서대학교', '서울', '사립', ['protestant','small','gangnam','hasMed'], '화곡 · 구 KC대'),
+        U('한국성서대학교', '서울', '사립', ['theology','subwayNear'], '상계 · 신학'),
+        U('한국방송통신대학교', '서울', '국공립', ['famous','subwayNear','oldTradition'], '혜화 · 국립 · 원격'),
+        U('서울교육대학교', '서울', '국공립', ['isEduUniv','flat','subwayNear','famous','gangnam'], '서초 · 교육대'),
+        U('육군사관학교', '서울', '특수', ['isMilitary','nature','oldTradition','famous'], '태릉 · 사관학교'),
+
+        // === 경기 ===
+        U('아주대학교', '경기', '사립', ['hasMedSchool','engStrong','hill','famous'], '수원 · 사립'),
+        U('가천대학교', '경기', '사립', ['hasMedSchool','subwayNear','hill','famous','twinCampus'], '성남 · 사립'),
+        U('경기대학교', '경기', '사립', ['hill','nature','lake','twinCampus','foodAlley'], '수원 · 사립'),
+        U('한국항공대학교', '경기', '사립', ['engStrong','marineAero','flat','subwayNear','famous'], '고양 · 항공'),
+        U('한국공학대학교', '경기', '사립', ['engStrong','flat'], '시흥 · 구 산기대'),
+        U('수원대학교', '경기', '사립', ['hugeCampus','nature','hill','artStrong'], '화성 · 사립'),
+        U('강남대학교', '경기', '사립', ['hill','protestant','subwayNear'], '용인 · 사립'),
+        U('용인대학교', '경기', '사립', ['artStrong','sportsFocus','nature','hill'], '용인 · 무도/체육'),
+        U('단국대학교', '경기', '사립', ['hugeCampus','hill','nature','famous','twinCampus'], '용인 죽전 · 사립'),
+        U('한양대학교 ERICA', '경기', '사립', ['isSecond','flat','lake','engStrong','subwayNear','hugeCampus'], '안산 · 이원화'),
+        U('경희대학교 국제캠퍼스', '경기', '사립', ['isSecond','flat','engStrong','artStrong','global','hugeCampus','foodAlley'], '용인 · 이원화'),
+        U('성균관대학교 자연과학캠퍼스', '경기', '사립', ['isSecond','flat','engStrong','hasMedSchool','subwayNear'], '수원 · 이원화'),
+        U('명지대학교 자연캠퍼스', '경기', '사립', ['isSecond','nature','engStrong','protestant'], '용인 · 이원화'),
+        U('한국외국어대학교 글로벌캠퍼스', '경기', '사립', ['isSecond','global','hugeCampus','nature','hill'], '용인 · 이원화'),
+        U('중앙대학교 다빈치캠퍼스', '경기', '사립', ['isSecond','artStrong','hugeCampus','nature'], '안성 · 이원화'),
+        U('가톨릭대학교 성심교정', '경기', '사립', ['isSecond','hill','subwayNear','catholic','hasMed'], '부천 · 교정'),
+        U('한경국립대학교', '경기', '국공립', ['flat','twinCampus'], '안성/평택 · 국립'),
+        U('대진대학교', '경기', '사립', ['nature','hugeCampus','religion'], '포천 · 사립'),
+        U('협성대학교', '경기', '사립', ['protestant','hill'], '화성 · 사립'),
+        U('한신대학교', '경기', '사립', ['nature','protestant','oldTradition'], '오산 · 사립'),
+        U('평택대학교', '경기', '사립', ['flat','protestant','global'], '평택 · 사립'),
+        U('안양대학교', '경기', '사립', ['hill','subwayNear','protestant'], '안양 · 사립'),
+        U('차의과학대학교', '경기', '사립', ['hasMedSchool','healthFocus','small','nature'], '포천 · 의학'),
+        U('을지대학교', '경기', '사립', ['hasMedSchool','healthFocus','twinCampus','subwayNear'], '성남/의정부/대전'),
+        U('신한대학교', '경기', '사립', ['twinCampus','hasMed'], '의정부/동두천'),
+        U('성결대학교', '경기', '사립', ['protestant','hill','subwayNear'], '안양 · 사립'),
+        U('한세대학교', '경기', '사립', ['protestant','hill','artStrong'], '군포 · 사립'),
+        U('서울신학대학교', '경기', '사립', ['theology','subwayNear','oldTradition'], '부천 · 신학'),
+        U('서울장신대학교', '경기', '사립', ['theology','nature'], '경기 광주 · 신학'),
+        U('칼빈대학교', '경기', '사립', ['theology','nature','hill'], '용인 · 신학'),
+        U('루터대학교', '경기', '사립', ['theology'], '용인 · 신학'),
+        U('아세아연합신학대학교', '경기', '사립', ['theology','nature','global'], '양평 · ACTS'),
+        U('중앙승가대학교', '경기', '사립', ['buddhist','theology'], '김포 · 승가'),
+        U('수원가톨릭대학교', '경기', '사립', ['catholic','theology'], '화성 · 신학'),
+
+        // === 인천 ===
+        U('인하대학교', '인천', '사립', ['hasMedSchool','engStrong','flat','lake','famous','foodAlley'], '용현 · 인경호'),
+        U('인천대학교', '인천', '국공립', ['flat','water','hugeCampus','subwayNear'], '송도 · 국립'),
+        U('인천가톨릭대학교', '인천', '사립', ['catholic','theology','artStrong'], '송도 · 신학/조형'),
+        U('경인교육대학교', '인천', '국공립', ['isEduUniv','twinCampus'], '인천/안양 · 교육대'),
+
+        // === 강원 ===
+        U('강원대학교', '강원', '국공립', ['isFlagship','hasMedSchool','hugeCampus','nature','famous','twinCampus'], '춘천 · 거점국립'),
+        U('강릉원주대학교', '강원', '국공립', ['twinCampus','water','nature','hasMed'], '강릉/원주 · 국립'),
+        U('한림대학교', '강원', '사립', ['hasMedSchool','hill','famous'], '춘천 · 사립'),
+        U('상지대학교', '강원', '사립', ['hasMed','healthFocus','flat','nature'], '원주 · 한의'),
+        U('가톨릭관동대학교', '강원', '사립', ['hasMedSchool','water','catholic'], '강릉 · 사립'),
+        U('연세대학교 미래캠퍼스', '강원', '사립', ['isSecond','lake','nature','hasMedSchool','protestant'], '원주 · 분교'),
+        U('한라대학교', '강원', '사립', ['engStrong','hill','nature'], '원주 · 사립'),
+        U('경동대학교', '강원', '사립', ['twinCampus','healthFocus','water'], '고성/원주/양주'),
+        U('춘천교육대학교', '강원', '국공립', ['isEduUniv','nature'], '춘천 · 교육대'),
+
+        // === 제주 ===
+        U('제주대학교', '제주', '국공립', ['isFlagship','hasMedSchool','hugeCampus','hill','water','nature','famous'], '제주 · 거점국립'),
+        U('제주국제대학교', '제주', '사립', ['nature','small'], '제주 · 사립'),
+
+        // === 대전 ===
+        U('충남대학교', '대전', '국공립', ['isFlagship','hasMedSchool','engStrong','hugeCampus','subwayNear','famous','oldTradition'], '대전 유성 · 거점국립'),
+        U('한밭대학교', '대전', '국공립', ['engStrong','flat'], '대전 · 국립 · 공학'),
+        U('KAIST', '대전', '특수', ['isSciInst','engStrong','flat','hugeCampus','famous','lake'], '대전 · 과기원'),
+        U('한남대학교', '대전', '사립', ['protestant','flat','global'], '대전 · 사립'),
+        U('배재대학교', '대전', '사립', ['protestant','oldTradition','hill'], '대전 · 사립'),
+        U('우송대학교', '대전', '사립', ['global','subwayNear','healthFocus'], '대전 · 사립'),
+        U('목원대학교', '대전', '사립', ['protestant','artStrong','hill'], '대전 · 사립'),
+        U('대전대학교', '대전', '사립', ['hasMed','healthFocus','hill'], '대전 · 한의'),
+        U('대전신학대학교', '대전', '사립', ['theology'], '대전 · 신학'),
+        U('한국침례신학대학교', '대전', '사립', ['theology'], '대전 · 신학'),
+        U('국군간호사관학교', '대전', '특수', ['isMilitary','healthFocus','hasMed'], '대전 · 사관학교'),
+
+        // === 세종 ===
+        U('고려대학교 세종캠퍼스', '세종', '사립', ['isSecond','flat','hasMed'], '세종 · 분교'),
+        U('홍익대학교 세종캠퍼스', '세종', '사립', ['isSecond','nature','artStrong','engStrong'], '세종 · 캠퍼스'),
+
+        // === 충북 ===
+        U('충북대학교', '충북', '국공립', ['isFlagship','hasMedSchool','hugeCampus','flat','famous','oldTradition','foodAlley'], '청주 · 거점국립'),
+        U('한국교통대학교', '충북', '국공립', ['twinCampus','engStrong'], '충주 · 국립'),
+        U('청주대학교', '충북', '사립', ['oldTradition','hill','artStrong'], '청주 · 사립'),
+        U('서원대학교', '충북', '사립', ['hill','artStrong'], '청주 · 사립'),
+        U('세명대학교', '충북', '사립', ['hasMed','healthFocus','nature','hill'], '제천 · 한의'),
+        U('중원대학교', '충북', '사립', ['nature','small'], '괴산 · 사립'),
+        U('극동대학교', '충북', '사립', ['nature'], '음성 · 사립'),
+        U('꽃동네대학교', '충북', '사립', ['catholic','healthFocus','small'], '청주 · 사회복지'),
+        U('유원대학교', '충북', '사립', ['twinCampus','nature','small'], '영동/아산'),
+        U('건국대학교 글로컬캠퍼스', '충북', '사립', ['isSecond','nature','lake','hasMedSchool','artStrong'], '충주 · 분교'),
+        U('청주교육대학교', '충북', '국공립', ['isEduUniv','flat'], '청주 · 교육대'),
+        U('한국교원대학교', '충북', '국공립', ['isEduUniv','hugeCampus','nature','famous','dormAll'], '청주 · 교원'),
+        U('공군사관학교', '충북', '특수', ['isMilitary','nature','famous'], '청주 · 사관학교'),
+
+        // === 충남 ===
+        U('공주대학교', '충남', '국공립', ['twinCampus','nature','water'], '공주 · 국립 · 사범'),
+        U('공주교육대학교', '충남', '국공립', ['isEduUniv','flat'], '공주 · 교육대'),
+        U('한국전통문화대학교', '충남', '국공립', ['artStrong','nature','small'], '부여 · 국립'),
+        U('선문대학교', '충남', '사립', ['global','hugeCampus','religion','flat'], '아산 · 사립'),
+        U('순천향대학교', '충남', '사립', ['hasMedSchool','hill','subwayNear','famous'], '아산 · 의학'),
+        U('호서대학교', '충남', '사립', ['hill','nature','protestant','twinCampus','engStrong'], '아산/천안'),
+        U('남서울대학교', '충남', '사립', ['hill','protestant','subwayNear'], '천안 · 사립'),
+        U('백석대학교', '충남', '사립', ['protestant','hugeCampus','hill'], '천안 · 사립'),
+        U('단국대학교 천안캠퍼스', '충남', '사립', ['isSecond','hasMedSchool','hugeCampus','hill','nature'], '천안 · 이원화'),
+        U('상명대학교 천안캠퍼스', '충남', '사립', ['isSecond','artStrong','hill'], '천안 · 이원화'),
+        U('한국기술교육대학교', '충남', '국공립', ['engStrong','nature','hugeCampus','dormAll'], '천안 · 코리아텍'),
+        U('나사렛대학교', '충남', '사립', ['protestant','healthFocus'], '천안 · 사립'),
+        U('건양대학교', '충남', '사립', ['hasMedSchool','healthFocus','twinCampus'], '논산/대전'),
+        U('한서대학교', '충남', '사립', ['marineAero','nature','hugeCampus'], '서산 · 항공'),
+        U('중부대학교', '충남', '사립', ['twinCampus','nature'], '금산/고양'),
+        U('청운대학교', '충남', '사립', ['twinCampus'], '홍성/인천'),
+        U('금강대학교', '충남', '사립', ['buddhist','small','nature'], '논산 · 사립'),
+        U('경찰대학', '충남', '특수', ['isMilitary','famous','nature'], '아산 · 특수'),
+
+        // === 전북 ===
+        U('전북대학교', '전북', '국공립', ['isFlagship','hasMedSchool','hugeCampus','flat','foodAlley','famous','oldTradition'], '전주 · 거점국립'),
+        U('군산대학교', '전북', '국공립', ['water','flat'], '군산 · 국립'),
+        U('전주교육대학교', '전북', '국공립', ['isEduUniv','flat'], '전주 · 교육대'),
+        U('원광대학교', '전북', '사립', ['hugeCampus','flat','hasMedSchool','religion','lake','famous'], '익산 · 의치한약'),
+        U('전주대학교', '전북', '사립', ['protestant','hill','nature','hugeCampus'], '전주 · 사립'),
+        U('우석대학교', '전북', '사립', ['hasMed','flat','twinCampus'], '완주 · 사립'),
+        U('호원대학교', '전북', '사립', ['artStrong','nature'], '군산 · 실용음악'),
+        U('예수대학교', '전북', '사립', ['protestant','healthFocus','small'], '전주 · 간호'),
+        U('한일장신대학교', '전북', '사립', ['theology','nature'], '완주 · 신학'),
+        U('예원예술대학교', '전북', '사립', ['artStrong','twinCampus','small'], '임실/양주'),
+
+        // === 광주 ===
+        U('전남대학교', '광주', '국공립', ['isFlagship','hasMedSchool','hugeCampus','flat','foodAlley','famous','oldTradition'], '광주 용봉 · 거점국립'),
+        U('조선대학교', '광주', '사립', ['hugeCampus','hill','hasMedSchool','famous','oldTradition'], '광주 · 사립'),
+        U('GIST', '광주', '특수', ['isSciInst','engStrong','flat'], '광주 · 과기원'),
+        U('광주교육대학교', '광주', '국공립', ['isEduUniv','flat'], '광주 · 교육대'),
+        U('광주대학교', '광주', '사립', ['hill'], '광주 · 사립'),
+        U('호남대학교', '광주', '사립', ['flat'], '광주 · 사립'),
+        U('광주여자대학교', '광주', '사립', ['isWomen','healthFocus'], '광주 · 여대'),
+        U('남부대학교', '광주', '사립', ['healthFocus','small'], '광주 · 사립'),
+        U('송원대학교', '광주', '사립', ['small'], '광주 · 사립'),
+        U('광신대학교', '광주', '사립', ['theology'], '광주 · 신학'),
+        U('호남신학대학교', '광주', '사립', ['theology','hill'], '광주 · 신학'),
+
+        // === 전남 ===
+        U('순천대학교', '전남', '국공립', ['nature','flat'], '순천 · 국립'),
+        U('목포대학교', '전남', '국공립', ['water','nature'], '무안/목포 · 국립'),
+        U('목포해양대학교', '전남', '국공립', ['marineAero','water','small'], '목포 · 국립 · 해양'),
+        U('KENTECH', '전남', '특수', ['isSciInst','engStrong'], '나주 · 에너지공대'),
+        U('동신대학교', '전남', '사립', ['hasMed','healthFocus'], '나주 · 한의'),
+        U('세한대학교', '전남', '사립', ['twinCampus','marineAero'], '영암/당진'),
+        U('초당대학교', '전남', '사립', ['marineAero','small'], '무안 · 항공'),
+        U('목포가톨릭대학교', '전남', '사립', ['catholic','healthFocus','small'], '목포 · 사립'),
+
+        // === 대구 ===
+        U('경북대학교', '대구', '국공립', ['isFlagship','hasMedSchool','engStrong','hugeCampus','flat','foodAlley','lake','famous','oldTradition'], '대구 · 거점국립 · 북문/일청담'),
+        U('계명대학교', '대구', '사립', ['hugeCampus','subwayNear','hasMedSchool','protestant','famous','oldTradition'], '대구 성서 · 사립'),
+        U('대구교육대학교', '대구', '국공립', ['isEduUniv','flat','subwayNear'], '대구 · 교육대'),
+        U('DGIST', '대구', '특수', ['isSciInst','engStrong','nature'], '대구 달성 · 과기원'),
+
+        // === 경북 ===
+        U('영남대학교', '경북', '사립', ['hugeCampus','flat','hasMedSchool','subwayNear','lake','famous','oldTradition'], '경산 · 사립'),
+        U('대구대학교', '경북', '사립', ['hugeCampus','flat','nature','lake'], '경산 · 사립'),
+        U('대구가톨릭대학교', '경북', '사립', ['catholic','hugeCampus','hasMedSchool','nature'], '경산 · 사립'),
+        U('대구한의대학교', '경북', '사립', ['hasMed','healthFocus','hill'], '경산 · 한의'),
+        U('경일대학교', '경북', '사립', ['engStrong','subwayNear'], '경산 · 사립'),
+        U('대신대학교', '경북', '사립', ['theology'], '경산 · 신학'),
+        U('국립경국대학교(안동대)', '경북', '국공립', ['nature','lake'], '안동 · 국립'),
+        U('금오공과대학교', '경북', '국공립', ['engStrong','flat'], '구미 · 국립 · 공학'),
+        U('경운대학교', '경북', '사립', ['marineAero','healthFocus'], '구미 · 항공/보건'),
+        U('김천대학교', '경북', '사립', ['healthFocus','small'], '김천 · 보건'),
+        U('동양대학교', '경북', '사립', ['twinCampus'], '영주/동두천'),
+        U('위덕대학교', '경북', '사립', ['buddhist','small'], '경주 · 사립'),
+        U('신경주대학교', '경북', '사립', ['small'], '경주 · 구 경주대'),
+        U('대구예술대학교', '경북', '사립', ['artStrong','small','nature'], '칠곡 · 예술'),
+        U('POSTECH', '경북', '특수', ['isSciInst','engStrong','famous','water','nature'], '포항 · 과기/연구'),
+        U('한동대학교', '경북', '사립', ['protestant','nature','water','global','famous','dormAll'], '포항 · 사립'),
+        U('동국대학교 WISE캠퍼스', '경북', '사립', ['isSecond','hasMedSchool','buddhist','nature'], '경주 · 분교'),
+        U('육군3사관학교', '경북', '특수', ['isMilitary','nature'], '영천 · 사관학교'),
+
+        // === 부산 ===
+        U('부산대학교', '부산', '국공립', ['isFlagship','hasMedSchool','engStrong','hugeCampus','hill','foodAlley','subwayNear','famous','oldTradition'], '부산 금정 · 거점국립'),
+        U('부경대학교', '부산', '국공립', ['flat','water','foodAlley','subwayNear','engStrong','marineAero','famous'], '부산 대연 · 국립'),
+        U('한국해양대학교', '부산', '국공립', ['water','engStrong','marineAero','famous'], '부산 영도 · 국립'),
+        U('부산교육대학교', '부산', '국공립', ['isEduUniv','flat','subwayNear'], '부산 · 교육대'),
+        U('동아대학교', '부산', '사립', ['hill','hasMedSchool','famous','oldTradition','subwayNear','twinCampus'], '부산 · 사립'),
+        U('동의대학교', '부산', '사립', ['hill','hasMed','subwayNear','nature','hugeCampus'], '부산 · 한의'),
+        U('경성대학교', '부산', '사립', ['flat','subwayNear','foodAlley','artStrong','religion'], '부산 대연 · 사립'),
+        U('동서대학교', '부산', '사립', ['hill','artStrong','global','subwayNear'], '부산 · 사립'),
+        U('부산외국어대학교', '부산', '사립', ['global','hill','nature'], '부산 · 사립'),
+        U('신라대학교', '부산', '사립', ['hill','nature'], '부산 · 사립'),
+        U('고신대학교', '부산', '사립', ['hasMedSchool','protestant','hill','water'], '부산 영도 · 의학'),
+        U('동명대학교', '부산', '사립', ['engStrong','subwayNear','water'], '부산 · 사립'),
+        U('부산가톨릭대학교', '부산', '사립', ['catholic','healthFocus','small'], '부산 · 사립'),
+
+        // === 울산 ===
+        U('울산대학교', '울산', '사립', ['flat','hasMedSchool','engStrong','famous'], '울산 · 사립'),
+        U('UNIST', '울산', '특수', ['isSciInst','engStrong','lake','nature'], '울산 · 과기원'),
+
+        // === 경남 ===
+        U('경상국립대학교', '경남', '국공립', ['isFlagship','hasMedSchool','hugeCampus','nature','twinCampus'], '진주 · 거점국립'),
+        U('창원대학교', '경남', '국공립', ['flat','engStrong','nature'], '창원 · 국립'),
+        U('진주교육대학교', '경남', '국공립', ['isEduUniv','flat'], '진주 · 교육대'),
+        U('인제대학교', '경남', '사립', ['hasMedSchool','hill','nature'], '김해 · 백병원'),
+        U('경남대학교', '경남', '사립', ['water','hill','oldTradition'], '창원 마산 · 사립'),
+        U('창신대학교', '경남', '사립', ['small'], '창원 · 사립'),
+        U('가야대학교', '경남', '사립', ['small'], '김해 · 사립'),
+        U('영산대학교', '경남', '사립', ['twinCampus'], '양산/해운대'),
+        U('부산장신대학교', '경남', '사립', ['theology'], '김해 · 신학'),
+        U('해군사관학교', '경남', '특수', ['isMilitary','water','marineAero','famous'], '창원 · 사관학교')
+      ];
+
+      /* === 전문대학 (2·3년제) === */
+      function C(name, sub, flags, tag) {
+        return makeUni(name, sub, '전문대', (flags || []).concat(['isCollege']), tag || (sub + ' · 전문대'));
+      }
+      const COLLEGES = [
+        // 서울
+        C('동양미래대학교', '서울', ['engStrong','subwayNear'], '구로 · 전문대'),
+        C('명지전문대학', '서울', ['hill','protestant'], '남가좌 · 전문대'),
+        C('배화여자대학교', '서울', ['isWomen','hill','protestant'], '필운동 · 전문대'),
+        C('삼육보건대학교', '서울', ['healthFocus','protestant'], '휘경 · 보건'),
+        C('서울여자간호대학교', '서울', ['isWomen','healthFocus','protestant'], '홍은 · 간호'),
+        C('숭의여자대학교', '서울', ['isWomen','hill','protestant'], '남산 · 전문대'),
+        C('인덕대학교', '서울', ['engStrong','artStrong'], '월계 · 전문대'),
+        C('한양여자대학교', '서울', ['isWomen','subwayNear'], '행당 · 전문대'),
+        C('서일대학교', '서울', ['subwayNear'], '면목 · 전문대'),
+        C('정화예술대학교', '서울', ['artStrong','subwayNear'], '명동 · 예술'),
+        C('한국폴리텍대학', '서울', ['isPublic','engStrong','twinCampus'], '전국 캠퍼스 · 기술'),
+        // 경기
+        C('서울예술대학교', '경기', ['artStrong','famous'], '안산 · 예술'),
+        C('계원예술대학교', '경기', ['artStrong','nature'], '의왕 · 예술'),
+        C('경민대학교', '경기', [], '의정부 · 전문대'),
+        C('경복대학교', '경기', ['healthFocus','twinCampus'], '남양주/포천'),
+        C('국제대학교', '경기', [], '평택 · 전문대'),
+        C('김포대학교', '경기', [], '김포 · 전문대'),
+        C('대림대학교', '경기', ['engStrong','subwayNear'], '안양 · 전문대'),
+        C('동남보건대학교', '경기', ['healthFocus'], '수원 · 보건'),
+        C('동서울대학교', '경기', ['engStrong','hill'], '성남 · 전문대'),
+        C('동원대학교', '경기', [], '경기 광주 · 전문대'),
+        C('두원공과대학교', '경기', ['engStrong','twinCampus'], '안성/파주'),
+        C('부천대학교', '경기', ['subwayNear'], '부천 · 전문대'),
+        C('수원과학대학교', '경기', ['healthFocus'], '화성 · 전문대'),
+        C('수원여자대학교', '경기', ['isWomen'], '수원 · 전문대'),
+        C('신구대학교', '경기', ['artStrong','healthFocus'], '성남 · 전문대'),
+        C('신안산대학교', '경기', [], '안산 · 전문대'),
+        C('안산대학교', '경기', ['healthFocus'], '안산 · 전문대'),
+        C('여주대학교', '경기', [], '여주 · 전문대'),
+        C('연성대학교', '경기', [], '안양 · 전문대'),
+        C('오산대학교', '경기', [], '오산 · 전문대'),
+        C('용인예술과학대학교', '경기', ['artStrong'], '용인 · 전문대'),
+        C('유한대학교', '경기', ['engStrong'], '부천 · 전문대'),
+        C('장안대학교', '경기', [], '화성 · 전문대'),
+        C('청강문화산업대학교', '경기', ['artStrong','nature'], '이천 · 만화/게임'),
+        C('농협대학교', '경기', ['small'], '고양 · 전문대'),
+        C('한국관광대학교', '경기', [], '이천 · 관광'),
+        C('서정대학교', '경기', [], '양주 · 전문대'),
+        C('동아방송예술대학교', '경기', ['artStrong'], '안성 · 방송/예술'),
+        C('경기과학기술대학교', '경기', ['engStrong'], '시흥 · 전문대'),
+        C('웅지세무대학교', '경기', ['small'], '파주 · 세무'),
+        // 인천
+        C('인하공업전문대학', '인천', ['engStrong','marineAero','famous'], '인천 · 공업/항공'),
+        C('경인여자대학교', '인천', ['isWomen','healthFocus'], '인천 · 전문대'),
+        C('재능대학교', '인천', [], '인천 · 전문대'),
+        // 강원
+        C('강원관광대학교', '강원', ['small'], '태백 · 전문대'),
+        C('송곡대학교', '강원', ['small'], '춘천 · 전문대'),
+        C('한림성심대학교', '강원', ['healthFocus'], '춘천 · 전문대'),
+        C('세경대학교', '강원', ['small'], '영월 · 전문대'),
+        // 대전
+        C('대덕대학교', '대전', [], '대전 · 전문대'),
+        C('대전과학기술대학교', '대전', ['healthFocus'], '대전 · 전문대'),
+        C('대전보건대학교', '대전', ['healthFocus'], '대전 · 보건'),
+        C('우송정보대학', '대전', [], '대전 · 전문대'),
+        // 세종
+        C('한국영상대학교', '세종', ['artStrong'], '세종 · 영상'),
+        // 충북
+        C('강동대학교', '충북', [], '음성 · 전문대'),
+        C('대원대학교', '충북', [], '제천 · 전문대'),
+        C('충청대학교', '충북', [], '청주 · 전문대'),
+        C('충북보건과학대학교', '충북', ['healthFocus'], '청주 · 보건'),
+        C('충북도립대학교', '충북', ['isPublic','small'], '옥천 · 도립'),
+        // 충남
+        C('백석문화대학교', '충남', ['protestant'], '천안 · 전문대'),
+        C('신성대학교', '충남', [], '당진 · 전문대'),
+        C('아주자동차대학교', '충남', ['engStrong','small'], '보령 · 자동차'),
+        C('연암대학교', '충남', ['nature','small'], '천안 · 농업/반려동물'),
+        C('혜전대학교', '충남', [], '홍성 · 전문대'),
+        // 전북
+        C('군장대학교', '전북', [], '군산 · 전문대'),
+        C('원광보건대학교', '전북', ['healthFocus','religion'], '익산 · 보건'),
+        C('전북과학대학교', '전북', [], '정읍 · 전문대'),
+        C('전주기전대학', '전북', ['protestant','healthFocus'], '전주 · 전문대'),
+        C('전주비전대학교', '전북', ['protestant'], '전주 · 전문대'),
+        C('백제예술대학교', '전북', ['artStrong','small'], '완주 · 예술'),
+        // 광주
+        C('광주보건대학교', '광주', ['healthFocus'], '광주 · 보건'),
+        C('기독간호대학교', '광주', ['healthFocus','protestant','small'], '광주 · 간호'),
+        C('동강대학교', '광주', [], '광주 · 전문대'),
+        C('서영대학교', '광주', ['twinCampus'], '광주/파주'),
+        C('조선간호대학교', '광주', ['healthFocus','small'], '광주 · 간호'),
+        C('조선이공대학교', '광주', ['engStrong'], '광주 · 전문대'),
+        // 전남
+        C('동아보건대학교', '전남', ['healthFocus'], '영암 · 보건'),
+        C('순천제일대학교', '전남', [], '순천 · 전문대'),
+        C('전남과학대학교', '전남', [], '곡성 · 전문대'),
+        C('청암대학교', '전남', ['healthFocus'], '순천 · 전문대'),
+        C('한영대학교', '전남', [], '여수 · 전문대'),
+        C('고구려대학교', '전남', [], '나주 · 전문대'),
+        // 대구
+        C('영진전문대학교', '대구', ['engStrong','famous'], '대구 · 전문대'),
+        C('대구보건대학교', '대구', ['healthFocus'], '대구 · 보건'),
+        C('계명문화대학교', '대구', ['protestant'], '대구 · 전문대'),
+        C('수성대학교', '대구', [], '대구 · 전문대'),
+        C('영남이공대학교', '대구', ['engStrong'], '대구 · 전문대'),
+        C('대구과학대학교', '대구', [], '대구 · 전문대'),
+        // 경북
+        C('경북전문대학교', '경북', [], '영주 · 전문대'),
+        C('구미대학교', '경북', ['engStrong'], '구미 · 전문대'),
+        C('가톨릭상지대학교', '경북', ['catholic'], '안동 · 전문대'),
+        C('대경대학교', '경북', ['artStrong'], '경산 · 전문대'),
+        C('경북보건대학교', '경북', ['healthFocus'], '김천 · 보건'),
+        C('문경대학교', '경북', ['small'], '문경 · 전문대'),
+        C('선린대학교', '경북', ['healthFocus'], '포항 · 전문대'),
+        C('성덕대학교', '경북', ['small'], '영천 · 전문대'),
+        C('안동과학대학교', '경북', [], '안동 · 전문대'),
+        C('포항대학교', '경북', [], '포항 · 전문대'),
+        C('호산대학교', '경북', [], '경산 · 전문대'),
+        // 부산
+        C('경남정보대학교', '부산', ['engStrong','subwayNear'], '부산 · 전문대'),
+        C('대동대학교', '부산', [], '부산 · 전문대'),
+        C('동주대학교', '부산', [], '부산 · 전문대'),
+        C('동의과학대학교', '부산', ['engStrong'], '부산 · 전문대'),
+        C('부산경상대학교', '부산', [], '부산 · 전문대'),
+        C('부산과학기술대학교', '부산', ['engStrong'], '부산 · 전문대'),
+        C('부산여자대학교', '부산', ['isWomen'], '부산 · 전문대'),
+        C('부산보건대학교', '부산', ['healthFocus'], '부산 · 보건'),
+        C('부산예술대학교', '부산', ['artStrong','small'], '부산 · 예술'),
+        // 울산
+        C('울산과학대학교', '울산', ['engStrong'], '울산 · 전문대'),
+        C('춘해보건대학교', '울산', ['healthFocus'], '울산 · 보건'),
+        // 경남
+        C('거제대학교', '경남', ['marineAero','water'], '거제 · 조선'),
+        C('김해대학교', '경남', [], '김해 · 전문대'),
+        C('마산대학교', '경남', ['healthFocus'], '창원 마산 · 전문대'),
+        C('연암공과대학교', '경남', ['engStrong','small'], '진주 · 공과'),
+        C('창원문성대학교', '경남', [], '창원 · 전문대'),
+        C('한국승강기대학교', '경남', ['engStrong','small'], '거창 · 승강기'),
+        C('경남도립거창대학', '경남', ['isPublic','small'], '거창 · 도립'),
+        C('경남도립남해대학', '경남', ['isPublic','small','water'], '남해 · 도립'),
+        // 제주
+        C('제주한라대학교', '제주', ['healthFocus'], '제주 · 전문대'),
+        C('제주관광대학교', '제주', ['small'], '제주 · 관광')
+      ];
+      Array.prototype.push.apply(UNIVERSITIES, COLLEGES);
+
+      /*********************************************************************
+       * 5. Hybrid Akinator Engine State & Logic
+       *********************************************************************/
+      const ANSWER_WEIGHT = {
+        yes: 1.0,
+        probably: 0.45,
+        unknown: 0.0,
+        probably_not: -0.45,
+        no: -1.0
+      };
+
+      const state = {
+        scores: [],
+        askedIds: [],
+        excluded: [],
+        history: [],
+        currentQ: null,
+        currentGuess: null,
+        qCount: 0
+      };
+
+      function showScreen(id) {
+        ['screen-start', 'screen-play', 'screen-guess', 'screen-win', 'screen-wrong'].forEach(function (sid) {
+          const el = document.getElementById(sid);
+          if (el) el.classList.add('hidden');
+        });
+        const target = document.getElementById(id);
+        if (target) {
+          target.classList.remove('hidden');
+          target.classList.remove('enter-fade');
+          void target.offsetWidth;
+          target.classList.add('enter-fade');
+        }
+      }
+
+      function getProbs() {
+        const masked = state.scores.map(function (s, i) {
+          return state.excluded.includes(UNIVERSITIES[i].name) ? -9999 : s;
+        });
+        const maxS = Math.max.apply(null, masked);
+        const exps = masked.map(function (s) {
+          return s <= -9000 ? 0 : Math.exp(s - maxS);
+        });
+        const sum = exps.reduce(function (a, b) { return a + b; }, 0) || 1;
+        return exps.map(function (e) { return e / sum; });
+      }
+
+      function getTop(probs, k) {
+        return probs
+          .map(function (p, i) { return { uni: UNIVERSITIES[i], prob: p }; })
+          .filter(function (item) { return !state.excluded.includes(item.uni.name); })
+          .sort(function (a, b) { return b.prob - a.prob; })
+          .slice(0, k || 3);
+      }
+
+      function pickNextQuestion(probs) {
+        const avail = QUESTIONS.filter(function (q) { return !state.askedIds.includes(q.id); });
+        if (avail.length === 0) return null;
+
+        let bestQ = null;
+        let bestScore = Infinity;
+
+        for (let qi = 0; qi < avail.length; qi++) {
+          const q = avail[qi];
+          let weightedYes = 0;
+          let spread = 0;
+
+          for (let i = 0; i < UNIVERSITIES.length; i++) {
+            const p = probs[i];
+            if (p <= 0.0005) continue;
+            const v = (UNIVERSITIES[i].traits[q.id] || 0) / 2;
+            weightedYes += p * v;
+            spread += p * Math.abs(v - 0.5);
+          }
+
+          // Ignore completely dead questions
+          if (weightedYes < 0.02 || weightedYes > 0.98) continue;
+
+          // Prioritize stage 1 early, stage 2 mid, stage 3 late while keeping 50:50 balance
+          let stagePenalty = 0;
+          if (state.qCount < 5) {
+            if (q.stage === 2) stagePenalty = 0.14;
+            if (q.stage === 3) stagePenalty = 0.32;
+          } else if (state.qCount < 9) {
+            if (q.stage === 3) stagePenalty = 0.12;
+          }
+
+          const balance = Math.abs(weightedYes - 0.5);
+          const score = balance - spread * 0.08 + stagePenalty;
+          if (score < bestScore) {
+            bestScore = score;
+            bestQ = q;
+          }
+        }
+
+        return bestQ || avail[0];
+      }
+
+      function startGame() {
+        state.scores = UNIVERSITIES.map(function () { return 0; });
+        state.askedIds = [];
+        state.excluded = [];
+        state.history = [];
+        state.currentQ = null;
+        state.currentGuess = null;
+        state.qCount = 0;
+        showScreen('screen-play');
+        stepNext();
+      }
+
+      function stepNext() {
+        const probs = getProbs();
+        const top = getTop(probs, 3);
+        if (top.length === 0) {
+          showWrongScreen(true);
+          return;
+        }
+
+        const best = top[0];
+        const secondP = top[1] ? top[1].prob : 0;
+        const conf = Math.min(99, Math.round(best.prob * 100));
+        const maxP = best.prob || 0.0001;
+        const remaining = probs.filter(function (p, i) {
+          return !state.excluded.includes(UNIVERSITIES[i].name) && p >= maxP * 0.18;
+        }).length;
+
+        document.getElementById('conf-pct').textContent = conf + '%';
+        document.getElementById('conf-bar').style.width = Math.max(3, conf) + '%';
+        document.getElementById('cand-count').textContent = remaining;
+        document.getElementById('btn-undo').disabled = state.history.length === 0;
+
+        const playCore = document.getElementById('oracle-play');
+        playCore.innerHTML = oracleCoreSVG(conf >= 65 ? 'found' : (state.qCount >= 3 ? 'thinking' : 'idle'));
+
+        const nextQ = pickNextQuestion(probs);
+        const shouldGuess =
+          !nextQ ||
+          (state.qCount >= 5 && best.prob >= 0.84) ||
+          (state.qCount >= 8 && best.prob >= 0.65 && best.prob - secondP >= 0.28) ||
+          (state.qCount >= 22);
+
+        if (shouldGuess) {
+          showGuessScreen(best.uni, Math.max(conf, 55));
+          return;
+        }
+
+        state.currentQ = nextQ;
+        state.qCount += 1;
+        document.getElementById('q-index').textContent = 'Q' + String(state.qCount).padStart(2, '0');
+
+        const qBox = document.getElementById('q-box');
+        qBox.classList.remove('enter-fade');
+        void qBox.offsetWidth;
+        qBox.classList.add('enter-fade');
+        document.getElementById('q-text').textContent = nextQ.text;
+      }
+
+      function answer(ansKey) {
+        if (!state.currentQ) return;
+        const w = ANSWER_WEIGHT[ansKey];
+        if (typeof w !== 'number') return;
+
+        state.history.push({
+          scores: state.scores.slice(),
+          askedIds: state.askedIds.slice(),
+          qCount: state.qCount,
+          currentQ: state.currentQ
+        });
+
+        const qId = state.currentQ.id;
+        if (w !== 0) {
+          for (let i = 0; i < UNIVERSITIES.length; i++) {
+            const v = UNIVERSITIES[i].traits[qId] || 0; // 0 or 2
+            const delta = v === 2 ? 1.0 : -1.0;
+            state.scores[i] += w * delta * 1.9;
+          }
+        }
+
+        state.askedIds.push(qId);
+        stepNext();
+      }
+
+      function undo() {
+        if (state.history.length === 0) return;
+        const prev = state.history.pop();
+        state.scores = prev.scores;
+        state.askedIds = prev.askedIds;
+        state.qCount = prev.qCount - 1;
+        state.currentQ = prev.currentQ;
+        stepNext();
+      }
+
+      function showGuessScreen(uni, matchPct) {
+        state.currentGuess = uni;
+        document.getElementById('oracle-guess').innerHTML = oracleCoreSVG('found');
+        document.getElementById('guess-match').textContent = 'MATCH ' + matchPct + '%';
+        document.getElementById('guess-name').textContent = uni.name;
+
+        const tags = [uni.sub, uni.type];
+        if (uni.traits.isFlagship === 2) tags.push('거점국립대');
+        if (uni.traits.hasMed === 2) tags.push('의약계열');
+        if (uni.traits.engStrong === 2) tags.push('공학/IT');
+        if (uni.traits.isWomen === 2) tags.push('여대');
+        if (uni.traits.isSciInst === 2) tags.push('과기원');
+        if (uni.traits.isEduUniv === 2) tags.push('교대/교원');
+        if (uni.traits.isCollege === 2) tags.push('전문대');
+        if (uni.traits.hasMedSchool === 2) tags.push('의대');
+
+        document.getElementById('guess-tags').innerHTML = tags.map(function (tag) {
+          return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium text-zinc-300 hairline bg-white/[0.03]">' + tag + '</span>';
+        }).join('');
+
+        showScreen('screen-guess');
+      }
+
+      function confirmCorrect() {
+        document.getElementById('oracle-win').innerHTML = oracleCoreSVG('found');
+        document.getElementById('win-name').textContent = state.currentGuess ? state.currentGuess.name : '';
+        document.getElementById('win-meta').textContent = state.qCount + ' QUESTIONS';
+        showScreen('screen-win');
+      }
+
+      function confirmWrong() {
+        if (state.currentGuess) {
+          state.excluded.push(state.currentGuess.name);
+        }
+        const exhausted = state.askedIds.length >= QUESTIONS.length || state.excluded.length >= UNIVERSITIES.length;
+        showWrongScreen(exhausted);
+      }
+
+      function showWrongScreen(exhausted) {
+        document.getElementById('oracle-wrong').innerHTML = oracleCoreSVG('wrong');
+        document.getElementById('custom-msg').classList.add('hidden');
+        document.getElementById('custom-input').value = '';
+        const btnCont = document.getElementById('btn-continue');
+        const meta = document.getElementById('wrong-meta');
+
+        if (exhausted) {
+          btnCont.classList.add('hidden');
+          meta.textContent = 'NO REMAINING SIGNALS';
+        } else {
+          btnCont.classList.remove('hidden');
+          meta.textContent = 'EXCLUDED ' + state.excluded.length;
+        }
+        showScreen('screen-wrong');
+      }
+
+      function saveCustom() {
+        const input = document.getElementById('custom-input');
+        const msg = document.getElementById('custom-msg');
+        const val = input.value.trim();
+        if (!val) return;
+        try {
+          const saved = JSON.parse(localStorage.getItem('oracle_univ_custom') || '[]');
+          if (!saved.includes(val)) {
+            saved.push(val);
+            localStorage.setItem('oracle_univ_custom', JSON.stringify(saved));
+          }
+        } catch (err) {}
+        msg.textContent = '저장됨: ' + val;
+        msg.classList.remove('hidden');
+        input.value = '';
+      }
+
+      /*********************************************************************
+       * 6. Modal Directory
+       *********************************************************************/
+      function openModal() {
+        const modal = document.getElementById('modal-list');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        renderModalList();
+      }
+
+      function closeModal() {
+        const modal = document.getElementById('modal-list');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function renderModalList() {
+        const q = document.getElementById('modal-search').value.trim().toLowerCase();
+        const region = document.getElementById('modal-region').value;
+        const grid = document.getElementById('modal-grid');
+
+        const items = UNIVERSITIES.filter(function (u) {
+          const okR = region === 'all' || u.region === region || (region === 'college' && u.type === '전문대') || (region === 'univ' && u.type !== '전문대');
+          const okQ = !q || u.name.toLowerCase().includes(q) || u.tagLine.toLowerCase().includes(q) || u.sub.includes(q);
+          return okR && okQ;
+        });
+
+        if (items.length === 0) {
+          grid.innerHTML = '<div class="col-span-full py-10 text-center text-xs text-zinc-500">결과 없음</div>';
+          return;
+        }
+
+        grid.innerHTML = items.map(function (u) {
+          return (
+            '<div class="hairline rounded-xl px-3.5 py-2.5 bg-white/[0.02] hover:border-champagne/35 transition-colors flex items-center justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="text-sm font-medium text-zinc-100 truncate">' + u.name + '</div>' +
+                '<div class="text-[11px] text-zinc-500 truncate">' + u.tagLine + '</div>' +
+              '</div>' +
+              '<span class="text-[10px] font-mono text-champagne shrink-0">' + u.sub + '</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      /*********************************************************************
+       * 7. Safe DOMContentLoaded Initialization & Event Wiring
+       *********************************************************************/
+      document.addEventListener('DOMContentLoaded', function () {
+        initDustCanvas();
+
+        document.getElementById('oracle-start').innerHTML = oracleCoreSVG('idle');
+        document.getElementById('header-count').textContent = UNIVERSITIES.length;
+        document.getElementById('start-count').textContent = UNIVERSITIES.length;
+        document.getElementById('start-q-count').textContent = QUESTIONS.length;
+        document.getElementById('modal-count').textContent = UNIVERSITIES.length;
+        document.getElementById('uni-datalist').innerHTML = UNIVERSITIES.map(function (u) {
+          return '<option value="' + u.name + '">';
+        }).join('');
+
+        // Wire buttons safely
+        document.getElementById('btn-home').addEventListener('click', function () { showScreen('screen-start'); });
+        document.getElementById('btn-win-home').addEventListener('click', function () { showScreen('screen-start'); });
+        document.getElementById('btn-start').addEventListener('click', startGame);
+        document.getElementById('btn-restart-play').addEventListener('click', startGame);
+        document.getElementById('btn-play-again').addEventListener('click', startGame);
+        document.getElementById('btn-wrong-restart').addEventListener('click', startGame);
+        document.getElementById('btn-undo').addEventListener('click', undo);
+        document.getElementById('btn-correct').addEventListener('click', confirmCorrect);
+        document.getElementById('btn-wrong').addEventListener('click', confirmWrong);
+        document.getElementById('btn-continue').addEventListener('click', function () {
+          showScreen('screen-play');
+          stepNext();
+        });
+        document.getElementById('btn-save-custom').addEventListener('click', saveCustom);
+
+        // Answer buttons
+        document.querySelectorAll('[data-ans]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            answer(btn.getAttribute('data-ans'));
+          });
+        });
+
+        // Modal controls
+        document.getElementById('btn-open-list').addEventListener('click', openModal);
+        document.getElementById('btn-close-list').addEventListener('click', closeModal);
+        document.getElementById('modal-search').addEventListener('input', renderModalList);
+        document.getElementById('modal-region').addEventListener('change', renderModalList);
+        document.getElementById('modal-list').addEventListener('click', function (e) {
+          if (e.target.id === 'modal-list') closeModal();
+        });
+
+        // Keyboard shortcuts
+        window.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') { closeModal(); return; }
+          const playActive = !document.getElementById('screen-play').classList.contains('hidden');
+          if (!playActive) return;
+          if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+          if (e.key === '1') answer('yes');
+          else if (e.key === '2') answer('probably');
+          else if (e.key === '3') answer('unknown');
+          else if (e.key === '4') answer('probably_not');
+          else if (e.key === '5') answer('no');
+          else if (e.key === 'Backspace') { e.preventDefault(); undo(); }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
